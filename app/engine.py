@@ -64,6 +64,13 @@ class Adapter:
         """X: (n, D) -> Δlogits: (n, C)。逐行点积，行之间互不耦合。"""
         return (X @ self.A.T) @ self.B.T * self.scale
 
+    def effective_matrix(self) -> np.ndarray:
+        """LoRA 对分类头权重的有效增量矩阵 P = scale·B·A，形状 (C, D)。
+
+        推理时 ``Δlogits = X @ P.T``；迁移构造/校验用它把 LoRA 写成矩阵。
+        """
+        return self.scale * self.B @ self.A
+
     def array_bytes(self) -> int:
         return int(self.A.nbytes + self.B.nbytes)
 
@@ -73,6 +80,60 @@ def softmax(z: np.ndarray) -> np.ndarray:
     z = z - np.max(z, axis=-1, keepdims=True)
     e = np.exp(z)
     return e / np.sum(e, axis=-1, keepdims=True)
+
+
+def load_adapter_npz(path: Path, *, line: str, dim: int, num_classes: int,
+                      label: Optional[str] = None) -> Adapter:
+    """从 NPZ 读取并严格校验一套 LoRA 权重，构造 :class:`Adapter`。
+
+    在线推理（``AdapterManager``）与底模迁移（``app.migration``）共用同一套
+    读取/形状/alpha 校验口径，保证“迁移前检查的旧权重”和“线上实际加载的旧权重”
+    是同一份判定。任何问题都抛 :class:`AdapterError`（带稳定 code）。
+    """
+    try:
+        data = np.load(path, allow_pickle=False)
+        A = np.asarray(data["A"], dtype=np.float64)
+        B = np.asarray(data["B"], dtype=np.float64)
+    except (OSError, zipfile.BadZipFile, KeyError, TypeError, ValueError) as exc:
+        raise AdapterError(
+            "ADAPTER_UNREADABLE",
+            f"产线 '{line}' 的权重文件无法读取/不是合法 NumPy 权重（{path.name}）：{exc}",
+        ) from exc
+
+    if A.ndim != 2 or B.ndim != 2:
+        raise AdapterError(
+            "ADAPTER_SHAPE",
+            f"产线 '{line}' 权重形状错误：A/B 必须都是二维数组，"
+            f"实际 A.ndim={A.ndim}, B.ndim={B.ndim}（文件 {path.name}）",
+        )
+    rank_a, dim_a = A.shape
+    classes_b, rank_b = B.shape
+    problems: list[str] = []
+    if dim_a != dim:
+        problems.append(f"A.shape[1]={dim_a} 与特征维度 {dim} 不符")
+    if classes_b != num_classes:
+        problems.append(f"B.shape[0]={classes_b} 与类别数 {num_classes} 不符")
+    if rank_a != rank_b:
+        problems.append(f"A.shape[0]={rank_a} 与 B.shape[1]={rank_b} 秩不一致")
+    if problems:
+        raise AdapterError(
+            "ADAPTER_SHAPE",
+            f"产线 '{line}' 的 LoRA 形状校验失败（{path.name}）：" + "；".join(problems),
+        )
+
+    if not (np.all(np.isfinite(A)) and np.all(np.isfinite(B))):
+        raise AdapterError(
+            "ADAPTER_SHAPE",
+            f"产线 '{line}' 的 LoRA 权重含 NaN/Inf 非有限数值（文件 {path.name}）",
+        )
+
+    alpha = float(np.asarray(data["alpha"]).item()) if "alpha" in data else 1.0
+    if not np.isfinite(alpha) or alpha == 0.0:
+        raise AdapterError("ADAPTER_SHAPE", f"产线 '{line}' 的 alpha 非法: {alpha}")
+    return Adapter(
+        line=line, file=path.name, rank=rank_a, A=A, B=B,
+        alpha=alpha, scale=alpha / rank_a, label=label,
+    )
 
 
 class Stats:
@@ -230,43 +291,9 @@ class AdapterManager:
                 "ADAPTER_NOT_FOUND",
                 f"产线 '{line}' 的 LoRA 权重文件读不到：{path} 不存在",
             )
-        try:
-            data = np.load(path, allow_pickle=False)
-            A = np.asarray(data["A"], dtype=np.float64)
-            B = np.asarray(data["B"], dtype=np.float64)
-        except (OSError, zipfile.BadZipFile, KeyError, ValueError) as exc:
-            raise AdapterError(
-                "ADAPTER_UNREADABLE",
-                f"产线 '{line}' 的权重文件无法读取/不是合法 NumPy 权重（{path.name}）：{exc}",
-            ) from exc
-
-        if A.ndim != 2 or B.ndim != 2:
-            raise AdapterError(
-                "ADAPTER_SHAPE",
-                f"产线 '{line}' 权重形状错误：A/B 必须都是二维数组，"
-                f"实际 A.ndim={A.ndim}, B.ndim={B.ndim}（文件 {path.name}）",
-            )
-        rank_a, dim_a = A.shape
-        classes_b, rank_b = B.shape
-        problems: list[str] = []
-        if dim_a != self.dim:
-            problems.append(f"A.shape[1]={dim_a} 与特征维度 {self.dim} 不符")
-        if classes_b != self.num_classes:
-            problems.append(f"B.shape[0]={classes_b} 与类别数 {self.num_classes} 不符")
-        if rank_a != rank_b:
-            problems.append(f"A.shape[0]={rank_a} 与 B.shape[1]={rank_b} 秩不一致")
-        if problems:
-            raise AdapterError(
-                "ADAPTER_SHAPE",
-                f"产线 '{line}' 的 LoRA 形状校验失败（{path.name}）：" + "；".join(problems),
-            )
-
-        alpha = float(np.asarray(data["alpha"]).item()) if "alpha" in data else 1.0
-        if not np.isfinite(alpha) or alpha == 0.0:
-            raise AdapterError("ADAPTER_SHAPE", f"产线 '{line}' 的 alpha 非法: {alpha}")
-        return Adapter(
-            line=line, file=path.name, rank=rank_a, A=A, B=B,
-            alpha=alpha, scale=alpha / rank_a, label=spec.get("label"),
+        return load_adapter_npz(
+            path, line=line, dim=self.dim, num_classes=self.num_classes,
+            label=spec.get("label"),
         )
 
     def apply(self, line: str, X: np.ndarray) -> tuple[Optional[np.ndarray], dict[str, Any]]:

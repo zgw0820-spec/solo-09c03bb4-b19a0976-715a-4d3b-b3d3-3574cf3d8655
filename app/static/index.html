@@ -22,8 +22,13 @@
     padding: 18px 28px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
   header.top h1 { font-size: 19px; margin: 0; font-weight: 700; letter-spacing: .5px; }
   header.top .sub { color: #cdd9f7; font-size: 12.5px; margin-top: 3px; }
-  header.top .badge { margin-left: auto; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25);
+  header.top .badge { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25);
     border-radius: 999px; padding: 5px 12px; font-size: 12px; white-space: nowrap; }
+  header.top .header-right { margin-left: auto; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  header.top a.navlink { color: #fff; text-decoration: none; font-size: 13px; font-weight: 600;
+    border: 1px solid rgba(255,255,255,.30); background: rgba(255,255,255,.14);
+    border-radius: 999px; padding: 6px 15px; white-space: nowrap; transition: .12s; }
+  header.top a.navlink:hover { background: rgba(255,255,255,.26); }
   .wrap { max-width: 1560px; margin: 0 auto; padding: 18px 24px 40px; }
 
   .cards { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
@@ -130,7 +135,10 @@
     <h1>缺陷分类 LoRA 推理平台</h1>
     <div class="sub">多产线共享同一套 NumPy 线性分类底模 · 各产线独立 LoRA 权重 · 粘贴多行一次提交</div>
   </div>
-  <span class="badge">底模每批仅 1 次前向 ｜ LoRA 内存单槽驻留（最多 1 套）</span>
+  <div class="header-right">
+    <a class="navlink" href="/migrate">底模迁移页 →</a>
+    <span class="badge">底模每批仅 1 次前向 ｜ LoRA 内存单槽驻留（最多 1 套）</span>
+  </div>
 </header>
 
 <div class="wrap">

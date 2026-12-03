@@ -1,0 +1,93 @@
+迁移核对开始 2026-12-03 10:21:41
+Python 3.11.2 | NumPy 2.4.6 | root=/workspace
+夹具：new_W_v2_stable.npz / new_W_v3_rich.npz
+
+==============================================================================
+1. 进程内迁移规划（stable 夹具）+ 解包用现有服务代码跑包内推理
+==============================================================================
+  [PASS] 规划返回 ok 与 migration_id — mig_20261203102141_227b59de
+  [PASS] SMT-A1 上限 2 -> 所需/实际秩均为 2 — {'max_rank': 2, 'needed_rank': 2, 'actual_rank': 2}
+  [PASS] ASSY-B2 上限 8 -> 所需/实际秩为 3（最小充分秩，小于填报上限） — {'max_rank': 8, 'needed_rank': 3, 'actual_rank': 3}
+  [PASS] 两条线探针复核最大类间 logits 差 < 1e-9（实测机器精度） — worst pairwise Δ=5.329e-15
+  [PASS] 两条线概率最大差 < 1e-10 且 argmax 100% 一致 — worst prob Δ=1.110e-15
+  [PASS] 迁移包是合法 ZIP 且含 8 个条目 — 10110 bytes
+  [PASS] 包内目录结构齐全（新底模/两套 LoRA/注册表/配置/核对示例/manifest/README） — missing=[]
+  [PASS] 包内 base_head.npz 的 W 等于上传新版 W — max|dW|=0.00e+00
+  [PASS] 包内底模偏置沿用线上原 b0，忽略上传 NPZ 的诱饵 b — pkg b vs old b maxΔ=0.00e+00
+  [PASS] 包内 model_config 类别顺序/维度与线上一致 — ['normal', 'scratch', 'dent', 'stain']
+  [PASS] 包内注册表只含选中的两条产线且指向包内 LoRA — {'SMT-A1': 'lora_migrated_SMT_A1_r2.npz', 'ASSY-B2': 'lora_migrated_ASSY_B2_r3.npz'}
+  [PASS] 包内 SMT-A1 LoRA 形状自洽且秩=2 — A(2, 16) B(4, 2)
+  [PASS] 包内 ASSY-B2 LoRA 形状自洽且秩=3 — A(3, 16) B(4, 3)
+  [PASS] 包内核对批解析出 8 个有效数据行（每线 4 行） — parsed=8
+  [PASS] 包内服务跑核对批 8 行全部成功 — ok=8 failed=0
+  [PASS] 包内推理 vs 旧线上模型：8 行类间 logits 差最大 < 1e-9 — max pairwise Δ=2.554e-15
+  [PASS] 包内推理预测类别 8/8 与旧模型相同 — same=8/8
+
+==============================================================================
+2. 整组退回矩阵：超秩 / 旧权重坏 / 上传与选择非法
+==============================================================================
+  [PASS] 超秩拒绝：rich W + SMT cap1（needed=3）+ ASSY cap8 -> 整组 422 语义 — problems=[SMT-A1:MIGRATION_RANK_EXCEEDED]
+  [PASS] 超秩错误明细给出 needed_rank=3 / max_rank=1 / 奇异值 — {'max_rank': 1, 'needed_rank': 3, 'rank_upper_bound': 3, 'singular_values': [3.7678201186940976, 3.214297404953498, 2.144602205217958, 5.298721305232054e-16], 'old_rank': 2}
+  [PASS] 超秩后把 SMT 上限提到 3 -> 整组成功且实际秩=3 — {'SMT-A1': 3, 'ASSY-B2': 3}
+  [PASS] 旧权重问题：stable W + SMT(好) + PACK-C3(坏形状) -> 指出 PACK-C3 ADAPTER_SHAPE 并整组退回 — problems=[PACK-C3:ADAPTER_SHAPE]
+  [PASS] 仅勾选坏线 PACK-C3 -> 同样 ADAPTER_SHAPE 退回 — problems=[PACK-C3:ADAPTER_SHAPE]
+  [PASS] 未注册产线 GHOST -> MIGRATION_LINE_NOT_REGISTERED — problems=[GHOST:MIGRATION_LINE_NOT_REGISTERED]
+  [PASS] 非法秩 cap=0 / cap=17 / 非整数 -> MIGRATION_RANK_LIMIT_INVALID — problems=[SMT-A1:MIGRATION_RANK_LIMIT_INVALID; ASSY-B2:MIGRATION_RANK_LIMIT_INVALID]
+  [PASS] 垃圾字节 -> MIGRATION_UPLOAD_NOT_NPZ — code=MIGRATION_UPLOAD_NOT_NPZ expected=MIGRATION_UPLOAD_NOT_NPZ
+  [PASS] NPZ 缺 W 键 -> MIGRATION_W_MISSING — code=MIGRATION_W_MISSING expected=MIGRATION_W_MISSING
+  [PASS] W 形状错误 -> MIGRATION_W_SHAPE — code=MIGRATION_W_SHAPE expected=MIGRATION_W_SHAPE
+  [PASS] W 含 NaN -> MIGRATION_W_NONFINITE — code=MIGRATION_W_NONFINITE expected=MIGRATION_W_NONFINITE
+  [PASS] 类别顺序不符 -> MIGRATION_CLASS_ORDER_MISMATCH — code=MIGRATION_CLASS_ORDER_MISMATCH expected=MIGRATION_CLASS_ORDER_MISMATCH
+  [PASS] 空选择 -> MIGRATION_ITEMS_EMPTY — code=MIGRATION_ITEMS_EMPTY expected=MIGRATION_ITEMS_EMPTY
+
+==============================================================================
+3. HTTP 端到端（原权重服务 127.0.0.1:8766）+ 线上不变性
+==============================================================================
+  [PASS] 主服务就绪（原权重配置）
+  [PASS] GET / 推理页 200 且含迁移页入口 — status=200
+  [PASS] GET /migrate 迁移页 200 且含关键控件 — status=200 len=29878
+  [PASS] GET /api/migration/lines 200 且 3 线状态正确 — {"SMT-A1": [true, 2, null], "ASSY-B2": [true, 8, null], "PACK-C3": [false, null, "ADAPTER_SHAPE"]}
+  [PASS] GET /api/migration/fixtures 列出两个示例新 W — {'new_W_v2_stable.npz', 'new_W_v3_rich.npz'}
+  [PASS] GET 示例夹具文件 200 且为 ZIP/NPZ — 1856 bytes
+  [PASS] 迁移前 /api/state 注册表 3 线、底模 base_head.npz
+  [PASS] HTTP POST /api/migration/plan 成功 200 — status=200 code=None
+  [PASS] HTTP 成功结果秩正确 SMT(2,2,2) ASSY(8,3,3) — {'SMT-A1': (2, 2, 2), 'ASSY-B2': (8, 3, 3)}
+  [PASS] HTTP 迁移复核类间差 < 1e-9 — Δ=5.329e-15
+  [PASS] GET 迁移包下载 200 application/zip 且带附件名 — ctype=application/zip cd=attachment; filename="migration_package_mig_20261203102142_bec19686.zip" bytes=10109
+  [PASS] 成功迁移包已存档 migration_package_sample.zip
+  [PASS] HTTP 下载包解压到独立新目录且根目录唯一
+  [PASS] HTTP 超秩拒绝 422 且点名 SMT-A1 needed=3 cap=2、无 migration_id — status=422 problems=['MIGRATION_RANK_EXCEEDED']
+  [PASS] HTTP 旧权重坏 422 且点名 PACK-C3 ADAPTER_SHAPE — status=422 codes=['ADAPTER_SHAPE']
+  [PASS] HTTP 非法 NPZ 422 MIGRATION_UPLOAD_NOT_NPZ — status=422 code=MIGRATION_UPLOAD_NOT_NPZ
+  [PASS] 不存在的迁移包 id -> 404 — status=404
+  [PASS] 迁移调用后 weights/ 与 config/ 全部文件哈希不变（线上继续用原权重） — changed=[]
+  [PASS] 迁移后 /api/state 仍是原底模 + 3 条注册表
+  [PASS] 迁移操作后线上混合批行为不变：5 成功/3 失败且错误落点 4/7/8 — {4: 'ADAPTER_SHAPE', 7: 'ADAPTER_NOT_CONFIGURED', 8: 'PARSE_DIM_MISMATCH'}
+
+==============================================================================
+4. 迁移包解包后用现有服务启动（127.0.0.1:8767，env 指向包内）并试跑推理
+==============================================================================
+  [PASS] 包内服务（现有 app.main:app + 包内数据）启动并健康
+  [PASS] 包内服务注册表仅 2 条选中产线、底模文件名 base_head.npz、类别顺序一致 — [('SMT-A1', 'lora_migrated_SMT_A1_r2.npz'), ('ASSY-B2', 'lora_migrated_ASSY_B2_r3.npz')]
+  [PASS] 包内服务跑自带核对批 8 行全成功（HTTP 200） — status=200 ok=8 fail=0
+  [PASS] 包内服务核对批 vs 原权重主服务：类间 logits 差最大 < 1e-9 — max pairwise Δ=2.554e-15
+  [PASS] 包内服务核对批预测 8/8 与原服务一致 — 8/8
+  [PASS] 随机 10 行批：两服务均 200 且全成功 — statuses=200,200 fails=0,0
+  [PASS] 随机批包内服务 vs 原服务类间差最大 < 1e-9（超秩之外的通用一致性） — max pairwise Δ=3.553e-15
+  [PASS] 包内服务同样提供迁移页（同一套 app 代码）
+
+==============================================================================
+5. 工程核对：内联 JS 语法 / Compose 与依赖
+==============================================================================
+  [PASS] index.html 内联 JS 通过 node --check — syntax OK
+  [PASS] migrate.html 内联 JS 通过 node --check — syntax OK
+  [PASS] docker-compose.yml YAML 可解析且服务/端口/构建上下文齐备 — image=defect-lora-web:1.0.0
+  [PASS] requirements.txt 含 python-multipart（FastAPI 文件上传必需）
+  [PASS] Dockerfile 基于 python:3.11-slim 且 COPY app/config/weights
+  [PASS] 迁移夹具文件齐备 — 1856/1884 bytes
+  [PASS] README 已记载迁移功能
+
+==============================================================================
+核对汇总
+==============================================================================
+PASS=65  FAIL=0

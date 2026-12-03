@@ -1,0 +1,341 @@
+{
+  "checks": [
+    {
+      "name": "规划返回 ok 与 migration_id",
+      "ok": true,
+      "detail": "mig_20261203102141_227b59de"
+    },
+    {
+      "name": "SMT-A1 上限 2 -> 所需/实际秩均为 2",
+      "ok": true,
+      "detail": "{'max_rank': 2, 'needed_rank': 2, 'actual_rank': 2}"
+    },
+    {
+      "name": "ASSY-B2 上限 8 -> 所需/实际秩为 3（最小充分秩，小于填报上限）",
+      "ok": true,
+      "detail": "{'max_rank': 8, 'needed_rank': 3, 'actual_rank': 3}"
+    },
+    {
+      "name": "两条线探针复核最大类间 logits 差 < 1e-9（实测机器精度）",
+      "ok": true,
+      "detail": "worst pairwise Δ=5.329e-15"
+    },
+    {
+      "name": "两条线概率最大差 < 1e-10 且 argmax 100% 一致",
+      "ok": true,
+      "detail": "worst prob Δ=1.110e-15"
+    },
+    {
+      "name": "迁移包是合法 ZIP 且含 8 个条目",
+      "ok": true,
+      "detail": "10110 bytes"
+    },
+    {
+      "name": "包内目录结构齐全（新底模/两套 LoRA/注册表/配置/核对示例/manifest/README）",
+      "ok": true,
+      "detail": "missing=[]"
+    },
+    {
+      "name": "包内 base_head.npz 的 W 等于上传新版 W",
+      "ok": true,
+      "detail": "max|dW|=0.00e+00"
+    },
+    {
+      "name": "包内底模偏置沿用线上原 b0，忽略上传 NPZ 的诱饵 b",
+      "ok": true,
+      "detail": "pkg b vs old b maxΔ=0.00e+00"
+    },
+    {
+      "name": "包内 model_config 类别顺序/维度与线上一致",
+      "ok": true,
+      "detail": "['normal', 'scratch', 'dent', 'stain']"
+    },
+    {
+      "name": "包内注册表只含选中的两条产线且指向包内 LoRA",
+      "ok": true,
+      "detail": "{'SMT-A1': 'lora_migrated_SMT_A1_r2.npz', 'ASSY-B2': 'lora_migrated_ASSY_B2_r3.npz'}"
+    },
+    {
+      "name": "包内 SMT-A1 LoRA 形状自洽且秩=2",
+      "ok": true,
+      "detail": "A(2, 16) B(4, 2)"
+    },
+    {
+      "name": "包内 ASSY-B2 LoRA 形状自洽且秩=3",
+      "ok": true,
+      "detail": "A(3, 16) B(4, 3)"
+    },
+    {
+      "name": "包内核对批解析出 8 个有效数据行（每线 4 行）",
+      "ok": true,
+      "detail": "parsed=8"
+    },
+    {
+      "name": "包内服务跑核对批 8 行全部成功",
+      "ok": true,
+      "detail": "ok=8 failed=0"
+    },
+    {
+      "name": "包内推理 vs 旧线上模型：8 行类间 logits 差最大 < 1e-9",
+      "ok": true,
+      "detail": "max pairwise Δ=2.554e-15"
+    },
+    {
+      "name": "包内推理预测类别 8/8 与旧模型相同",
+      "ok": true,
+      "detail": "same=8/8"
+    },
+    {
+      "name": "超秩拒绝：rich W + SMT cap1（needed=3）+ ASSY cap8 -> 整组 422 语义",
+      "ok": true,
+      "detail": "problems=[SMT-A1:MIGRATION_RANK_EXCEEDED]"
+    },
+    {
+      "name": "超秩错误明细给出 needed_rank=3 / max_rank=1 / 奇异值",
+      "ok": true,
+      "detail": "{'max_rank': 1, 'needed_rank': 3, 'rank_upper_bound': 3, 'singular_values': [3.7678201186940976, 3.214297404953498, 2.144602205217958, 5.298721305232054e-16], 'old_rank': 2}"
+    },
+    {
+      "name": "超秩后把 SMT 上限提到 3 -> 整组成功且实际秩=3",
+      "ok": true,
+      "detail": "{'SMT-A1': 3, 'ASSY-B2': 3}"
+    },
+    {
+      "name": "旧权重问题：stable W + SMT(好) + PACK-C3(坏形状) -> 指出 PACK-C3 ADAPTER_SHAPE 并整组退回",
+      "ok": true,
+      "detail": "problems=[PACK-C3:ADAPTER_SHAPE]"
+    },
+    {
+      "name": "仅勾选坏线 PACK-C3 -> 同样 ADAPTER_SHAPE 退回",
+      "ok": true,
+      "detail": "problems=[PACK-C3:ADAPTER_SHAPE]"
+    },
+    {
+      "name": "未注册产线 GHOST -> MIGRATION_LINE_NOT_REGISTERED",
+      "ok": true,
+      "detail": "problems=[GHOST:MIGRATION_LINE_NOT_REGISTERED]"
+    },
+    {
+      "name": "非法秩 cap=0 / cap=17 / 非整数 -> MIGRATION_RANK_LIMIT_INVALID",
+      "ok": true,
+      "detail": "problems=[SMT-A1:MIGRATION_RANK_LIMIT_INVALID; ASSY-B2:MIGRATION_RANK_LIMIT_INVALID]"
+    },
+    {
+      "name": "垃圾字节 -> MIGRATION_UPLOAD_NOT_NPZ",
+      "ok": true,
+      "detail": "code=MIGRATION_UPLOAD_NOT_NPZ expected=MIGRATION_UPLOAD_NOT_NPZ"
+    },
+    {
+      "name": "NPZ 缺 W 键 -> MIGRATION_W_MISSING",
+      "ok": true,
+      "detail": "code=MIGRATION_W_MISSING expected=MIGRATION_W_MISSING"
+    },
+    {
+      "name": "W 形状错误 -> MIGRATION_W_SHAPE",
+      "ok": true,
+      "detail": "code=MIGRATION_W_SHAPE expected=MIGRATION_W_SHAPE"
+    },
+    {
+      "name": "W 含 NaN -> MIGRATION_W_NONFINITE",
+      "ok": true,
+      "detail": "code=MIGRATION_W_NONFINITE expected=MIGRATION_W_NONFINITE"
+    },
+    {
+      "name": "类别顺序不符 -> MIGRATION_CLASS_ORDER_MISMATCH",
+      "ok": true,
+      "detail": "code=MIGRATION_CLASS_ORDER_MISMATCH expected=MIGRATION_CLASS_ORDER_MISMATCH"
+    },
+    {
+      "name": "空选择 -> MIGRATION_ITEMS_EMPTY",
+      "ok": true,
+      "detail": "code=MIGRATION_ITEMS_EMPTY expected=MIGRATION_ITEMS_EMPTY"
+    },
+    {
+      "name": "主服务就绪（原权重配置）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "GET / 推理页 200 且含迁移页入口",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "GET /migrate 迁移页 200 且含关键控件",
+      "ok": true,
+      "detail": "status=200 len=29878"
+    },
+    {
+      "name": "GET /api/migration/lines 200 且 3 线状态正确",
+      "ok": true,
+      "detail": "{\"SMT-A1\": [true, 2, null], \"ASSY-B2\": [true, 8, null], \"PACK-C3\": [false, null, \"ADAPTER_SHAPE\"]}"
+    },
+    {
+      "name": "GET /api/migration/fixtures 列出两个示例新 W",
+      "ok": true,
+      "detail": "{'new_W_v2_stable.npz', 'new_W_v3_rich.npz'}"
+    },
+    {
+      "name": "GET 示例夹具文件 200 且为 ZIP/NPZ",
+      "ok": true,
+      "detail": "1856 bytes"
+    },
+    {
+      "name": "迁移前 /api/state 注册表 3 线、底模 base_head.npz",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "HTTP POST /api/migration/plan 成功 200",
+      "ok": true,
+      "detail": "status=200 code=None"
+    },
+    {
+      "name": "HTTP 成功结果秩正确 SMT(2,2,2) ASSY(8,3,3)",
+      "ok": true,
+      "detail": "{'SMT-A1': (2, 2, 2), 'ASSY-B2': (8, 3, 3)}"
+    },
+    {
+      "name": "HTTP 迁移复核类间差 < 1e-9",
+      "ok": true,
+      "detail": "Δ=5.329e-15"
+    },
+    {
+      "name": "GET 迁移包下载 200 application/zip 且带附件名",
+      "ok": true,
+      "detail": "ctype=application/zip cd=attachment; filename=\"migration_package_mig_20261203102142_bec19686.zip\" bytes=10109"
+    },
+    {
+      "name": "成功迁移包已存档 migration_package_sample.zip",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "HTTP 下载包解压到独立新目录且根目录唯一",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "HTTP 超秩拒绝 422 且点名 SMT-A1 needed=3 cap=2、无 migration_id",
+      "ok": true,
+      "detail": "status=422 problems=['MIGRATION_RANK_EXCEEDED']"
+    },
+    {
+      "name": "HTTP 旧权重坏 422 且点名 PACK-C3 ADAPTER_SHAPE",
+      "ok": true,
+      "detail": "status=422 codes=['ADAPTER_SHAPE']"
+    },
+    {
+      "name": "HTTP 非法 NPZ 422 MIGRATION_UPLOAD_NOT_NPZ",
+      "ok": true,
+      "detail": "status=422 code=MIGRATION_UPLOAD_NOT_NPZ"
+    },
+    {
+      "name": "不存在的迁移包 id -> 404",
+      "ok": true,
+      "detail": "status=404"
+    },
+    {
+      "name": "迁移调用后 weights/ 与 config/ 全部文件哈希不变（线上继续用原权重）",
+      "ok": true,
+      "detail": "changed=[]"
+    },
+    {
+      "name": "迁移后 /api/state 仍是原底模 + 3 条注册表",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "迁移操作后线上混合批行为不变：5 成功/3 失败且错误落点 4/7/8",
+      "ok": true,
+      "detail": "{4: 'ADAPTER_SHAPE', 7: 'ADAPTER_NOT_CONFIGURED', 8: 'PARSE_DIM_MISMATCH'}"
+    },
+    {
+      "name": "包内服务（现有 app.main:app + 包内数据）启动并健康",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "包内服务注册表仅 2 条选中产线、底模文件名 base_head.npz、类别顺序一致",
+      "ok": true,
+      "detail": "[('SMT-A1', 'lora_migrated_SMT_A1_r2.npz'), ('ASSY-B2', 'lora_migrated_ASSY_B2_r3.npz')]"
+    },
+    {
+      "name": "包内服务跑自带核对批 8 行全成功（HTTP 200）",
+      "ok": true,
+      "detail": "status=200 ok=8 fail=0"
+    },
+    {
+      "name": "包内服务核对批 vs 原权重主服务：类间 logits 差最大 < 1e-9",
+      "ok": true,
+      "detail": "max pairwise Δ=2.554e-15"
+    },
+    {
+      "name": "包内服务核对批预测 8/8 与原服务一致",
+      "ok": true,
+      "detail": "8/8"
+    },
+    {
+      "name": "随机 10 行批：两服务均 200 且全成功",
+      "ok": true,
+      "detail": "statuses=200,200 fails=0,0"
+    },
+    {
+      "name": "随机批包内服务 vs 原服务类间差最大 < 1e-9（超秩之外的通用一致性）",
+      "ok": true,
+      "detail": "max pairwise Δ=3.553e-15"
+    },
+    {
+      "name": "包内服务同样提供迁移页（同一套 app 代码）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "index.html 内联 JS 通过 node --check",
+      "ok": true,
+      "detail": "syntax OK"
+    },
+    {
+      "name": "migrate.html 内联 JS 通过 node --check",
+      "ok": true,
+      "detail": "syntax OK"
+    },
+    {
+      "name": "docker-compose.yml YAML 可解析且服务/端口/构建上下文齐备",
+      "ok": true,
+      "detail": "image=defect-lora-web:1.0.0"
+    },
+    {
+      "name": "requirements.txt 含 python-multipart（FastAPI 文件上传必需）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Dockerfile 基于 python:3.11-slim 且 COPY app/config/weights",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "迁移夹具文件齐备",
+      "ok": true,
+      "detail": "1856/1884 bytes"
+    },
+    {
+      "name": "README 已记载迁移功能",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "metrics": {
+    "inprocess_worst_pairwise_diff": 5.329070518200751e-15,
+    "inprocess_worst_prob_diff": 1.1102230246251565e-15,
+    "inproc_package_pairwise_diff": 2.55351295663786e-15,
+    "http_migration_pairwise_diff": 5.329070518200751e-15,
+    "package_server_check_pairwise_diff": 2.55351295663786e-15,
+    "package_server_random_pairwise_diff": 3.552713678800501e-15
+  },
+  "package_extract_dir": "/tmp/mig-pkg-http-nvz3m187/migration_package_mig_20261203102142_bec19686",
+  "pass": 65,
+  "fail": 0,
+  "finished_at": "2026-12-03 10:21:44"
+}
